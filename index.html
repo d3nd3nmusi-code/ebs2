@@ -1050,14 +1050,17 @@ function startGame() {
     const nationKey = document.getElementById('start-nation').value;
     player.name = name;
     if (nationKey) player.nation = nationKey;
-    document.getElementById('p-name').textContent = name;
-    document.getElementById('start-screen').style.display = 'none';
+    const nameEl = document.getElementById('p-name');
+    if (nameEl) nameEl.textContent = name;
+    const screen = document.getElementById('start-screen');
+    if (screen) screen.style.display = 'none';
     updateUI();
     savePlayerData();
     log(name + ' としてゲーム開始' + (nationKey ? '（所属: ' + nations[nationKey].name + '）' : ''));
   } catch (e) {
     log('開始エラー: ' + e.message);
-    document.getElementById('start-screen').style.display = 'none';
+    const screen = document.getElementById('start-screen');
+    if (screen) screen.style.display = 'none';
   }
 }
 populateStartNations();
@@ -1193,13 +1196,13 @@ sendChat = function() {
 log('Firebase リアルタイムチャット接続完了');
 
 // スタートボタンの確実なバインド
-document.addEventListener('DOMContentLoaded', () => {
+setTimeout(() => {
   const btn = document.getElementById('start-btn');
-  if (btn) btn.onclick = startGame;
-});
-if (document.getElementById('start-btn')) {
-  document.getElementById('start-btn').onclick = startGame;
-}
+  if (btn) {
+    btn.onclick = function() { startGame(); };
+    btn.addEventListener('click', startGame);
+  }
+}, 100);
 </script>
 </body>
 </html>
