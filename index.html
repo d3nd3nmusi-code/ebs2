@@ -1103,8 +1103,10 @@ auth.signInAnonymously()
   });
 
 function loadPlayerData(uid) {
+  console.log('Loading data for', uid);
   db.ref('players/' + uid).once('value').then((snap) => {
     const data = snap.val();
+    console.log('Loaded data:', data);
     if (data) {
       Object.assign(player, data);
       if (data.equippedWeaponId && player.inventory) {
@@ -1116,12 +1118,16 @@ function loadPlayerData(uid) {
         if (a) player.equippedArmor = a;
       }
       log('クラウドデータ読み込み完了');
-      document.getElementById('start-screen').style.display = 'none';
+      const screen = document.getElementById('start-screen');
+      if (screen) screen.style.display = 'none';
       updateUI();
     } else {
       log('新規プレイヤーです。名前と所属を選んでください');
     }
-  }).catch(e => log('データ読み込み失敗: ' + e.message));
+  }).catch(e => {
+    log('データ読み込み失敗: ' + e.message);
+    console.error(e);
+  });
 }
 
 function savePlayerData() {
