@@ -204,6 +204,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
 </div>
 
 <script>
+console.log('スクリプト開始');
 // ===== データ =====
 const itemTemplates = {
   w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 800, atk: 8, evolveTo: 'w_plus' },
@@ -283,6 +284,7 @@ function log(msg) {
   el.innerHTML += msg + '<br>';
   el.scrollTop = el.scrollHeight;
 }
+console.log('log関数定義完了');
 function toggleSection(id) {
   document.querySelectorAll('#shop-section, #inv-section, #nation-section, #chat-section, #bbs-section, #battle-prep').forEach(s => {
     if (s.id !== id) s.style.display = 'none';
