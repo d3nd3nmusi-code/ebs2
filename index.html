@@ -96,7 +96,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
     <img class="mecha-img" src="imagine_images/31630528-85d7-4c99-b726-c53eeafd4c7f.jpg" alt="自機" onerror="this.style.display='none'">
     <div class="stats">
       <div>名前: <span id="p-name">エースパイロット</span></div>
-      <div>所属: <span id="p-nation">無所属</span></div>
+      <div>所属: <span id="p-nation">無所属</span> <span id="p-rank" style="color:#ff0;"></span></div>
       <div>部隊: <span id="p-unit">なし</span></div>
       <div>レベル: <span id="p-level">1</span> (<span id="p-exp">0</span>/<span id="p-exp-next">100</span>)</div>
       <div>HP: <span id="p-hp">100</span>/<span id="p-maxhp">100</span></div>
@@ -226,7 +226,17 @@ let player = {
 };
 let enemy = null;
 let inBattle = false;
-let selectedEnemyNation = null;
+const ranks = [
+  { id: 'sousui', name: '総帥', reqExp: 0, limit: 1 },
+  { id: 'taisho', name: '大将', reqExp: 5000, limit: 3 },
+  { id: 'chujo', name: '中将', reqExp: 2000, limit: 5 },
+  { id: 'shosho', name: '少将', reqExp: 800, limit: 8 },
+  { id: 'taisa', name: '大佐', reqExp: 300, limit: 12 },
+  { id: 'chusa', name: '中佐', reqExp: 100, limit: 20 },
+  { id: 'shosa', name: '少佐', reqExp: 30, limit: 30 },
+  { id: 'tai', name: '大尉', reqExp: 0, limit: 999 }
+];
+let playerNationExp = 0; // 所属国での累計経験値
 let selectedPersonnel = null;
 let selectedFarmEnemy = null;
 let shopStock = [];
@@ -310,7 +320,15 @@ function getTotalDef() {
 }
 
 // ===== UI =====
-function updateUI() {
+function getPlayerRank() {
+  if (!player.nation) return null;
+  // 建国主は総帥
+  if (player.isFounder) return ranks[0];
+  for (let i = ranks.length - 1; i >= 1; i--) {
+    if (playerNationExp >= ranks[i].reqExp) return ranks[i];
+  }
+  return ranks[ranks.length - 1];
+}
   document.getElementById('p-name').textContent = player.name || 'エースパイロット';
   const currentMecha = mechaList.find(x => x.id === player.currentMecha) || mechaList[0];
   document.getElementById('mecha-name-display').textContent = currentMecha.name;
@@ -327,6 +345,8 @@ function updateUI() {
   const n = player.nation ? nations[player.nation] : null;
   document.getElementById('p-nation').textContent = n ? n.name : '無所属';
   document.getElementById('p-nation').style.color = n && n.color ? n.color : '#e0e0ff';
+  const rank = getPlayerRank();
+  document.getElementById('p-rank').textContent = rank ? '[' + rank.name + ']' : '';
   document.getElementById('p-unit').textContent = n ? n.name + '部隊' : 'なし';
   document.getElementById('eq-weapon').textContent = player.equippedWeapon ? player.equippedWeapon.name + ' Lv.' + player.equippedWeapon.level : 'なし';
   document.getElementById('eq-armor').textContent = player.equippedArmor ? player.equippedArmor.name + ' Lv.' + player.equippedArmor.level : 'なし';
@@ -524,6 +544,7 @@ function confirmCreateNation() {
   nations[key] = { name, color, bonus: 1.05, cost: 10000, budget: 10000, tax: 0.05, policies: { reward: 0, drop: 0, exp: 0 }, military: 0 };
   nationCount++;
   player.nation = key;
+  player.isFounder = true;
   log('新国家「' + name + '」建国・所属（' + nationCount + '/25）');
   hideNationForm();
   updateUI();
@@ -964,6 +985,7 @@ function endBattle() {
     const expG = Math.floor((20 + player.level * 5) * pExp);
     player.money += Math.max(0, reward);
     player.exp += expG;
+    if (player.nation) playerNationExp += expG;
     if (Math.random() < 0.4 + pDrop) {
       const mat = 1 + Math.floor(Math.random() * 2);
       player.materials += mat;
@@ -1095,6 +1117,8 @@ function loadPlayerData(uid) {
     const data = snap.val();
     if (data) {
       Object.assign(player, data);
+      if (data.nationExp) playerNationExp = data.nationExp;
+      if (data.isFounder) player.isFounder = data.isFounder;
       // 装備の参照をインベントリから再リンク
       if (data.equippedWeaponId && player.inventory) {
         const w = player.inventory.find(i => i.id === data.equippedWeaponId);
@@ -1148,7 +1172,9 @@ function savePlayerData() {
       currentMecha: player.currentMecha || 'basic',
       inventory: cleanInventory,
       equippedWeaponId: player.equippedWeapon ? player.equippedWeapon.id : null,
-      equippedArmorId: player.equippedArmor ? player.equippedArmor.id : null
+      equippedArmorId: player.equippedArmor ? player.equippedArmor.id : null,
+      isFounder: player.isFounder || false,
+      nationExp: playerNationExp || 0
     };
     db.ref('players/' + user.uid).set(saveData)
       .then(() => log('進行状況を保存しました'))
