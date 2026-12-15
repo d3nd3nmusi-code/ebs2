@@ -1100,9 +1100,6 @@ auth.signInAnonymously()
   })
   .catch((err) => {
     log('ログイン失敗: ' + err.code + ' / ' + err.message);
-    if (err.code === 'auth/operation-not-allowed') {
-      log('→ Firebase Consoleで「匿名」認証を有効にしてください');
-    }
   });
 
 function loadPlayerData(uid) {
@@ -1119,6 +1116,7 @@ function loadPlayerData(uid) {
         if (a) player.equippedArmor = a;
       }
       log('クラウドデータ読み込み完了');
+      document.getElementById('start-screen').style.display = 'none';
       updateUI();
     } else {
       log('新規プレイヤーです。名前と所属を選んでください');
