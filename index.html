@@ -321,13 +321,16 @@ function getTotalDef() {
 
 // ===== UI =====
 function getPlayerRank() {
-  if (!player.nation) return null;
-  // 建国主は総帥
-  if (player.isFounder) return ranks[0];
-  for (let i = ranks.length - 1; i >= 1; i--) {
-    if (playerNationExp >= ranks[i].reqExp) return ranks[i];
+  try {
+    if (!player.nation) return null;
+    if (player.isFounder) return ranks[0];
+    for (let i = ranks.length - 1; i >= 1; i--) {
+      if (playerNationExp >= ranks[i].reqExp) return ranks[i];
+    }
+    return ranks[ranks.length - 1];
+  } catch (e) {
+    return null;
   }
-  return ranks[ranks.length - 1];
 }
   document.getElementById('p-name').textContent = player.name || 'エースパイロット';
   const currentMecha = mechaList.find(x => x.id === player.currentMecha) || mechaList[0];
@@ -346,7 +349,8 @@ function getPlayerRank() {
   document.getElementById('p-nation').textContent = n ? n.name : '無所属';
   document.getElementById('p-nation').style.color = n && n.color ? n.color : '#e0e0ff';
   const rank = getPlayerRank();
-  document.getElementById('p-rank').textContent = rank ? '[' + rank.name + ']' : '';
+  const rankEl = document.getElementById('p-rank');
+  if (rankEl) rankEl.textContent = rank ? '[' + rank.name + ']' : '';
   document.getElementById('p-unit').textContent = n ? n.name + '部隊' : 'なし';
   document.getElementById('eq-weapon').textContent = player.equippedWeapon ? player.equippedWeapon.name + ' Lv.' + player.equippedWeapon.level : 'なし';
   document.getElementById('eq-armor').textContent = player.equippedArmor ? player.equippedArmor.name + ' Lv.' + player.equippedArmor.level : 'なし';
