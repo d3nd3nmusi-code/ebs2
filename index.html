@@ -1105,8 +1105,11 @@ function loadPlayerData(uid) {
 }
 
 function savePlayerData() {
-  const user = auth.currentUser;
-  if (!user) return;
+  const user = auth && auth.currentUser;
+  if (!user) {
+    log('保存失敗: ログインしていません');
+    return;
+  }
   const saveData = {
     name: player.name,
     level: player.level,
