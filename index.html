@@ -761,9 +761,9 @@ function simplifiedBattle() {
   if (!enemy) enemy = generateEnemy();
   inBattle = true;
   log('=== BATTLE ===');
-  const pPower = getTotalAtk() * selectedPersonnel.bonus + getTotalDef() * 0.5 + player.level * 2;
-  const ePower = enemy.atk * 1.2 + enemy.def + enemy.level * 2;
-  const win = pPower * (0.8 + Math.random() * 0.4) > ePower * (0.8 + Math.random() * 0.4);
+  const pPower = getTotalAtk() * selectedPersonnel.bonus + getTotalDef() * 0.5 + player.level * 3;
+  const ePower = enemy.atk * 1.0 + enemy.def * 0.8 + enemy.level * 1.5;
+  const win = pPower * (0.9 + Math.random() * 0.3) > ePower * (0.7 + Math.random() * 0.3);
 
   // 耐久力表示エリア（アニメーション用にID付与）
   const resultArea = document.getElementById('step3');
@@ -839,14 +839,14 @@ function animateHp(barId, textId, from, to, max) {
 
 // ===== 戦闘 =====
 function generateEnemy() {
-  const lv = player.level + Math.floor(Math.random() * 3);
+  const lv = Math.max(1, player.level + Math.floor(Math.random() * 2) - 1);
   return {
     name: '敵機',
     level: lv,
-    hp: 80 + lv * 20,
-    maxHp: 80 + lv * 20,
-    atk: 8 + lv * 3,
-    def: 3 + lv * 2,
+    hp: 50 + lv * 15,
+    maxHp: 50 + lv * 15,
+    atk: 5 + lv * 2,
+    def: 2 + lv,
     tactic: ['attack', 'defend', 'intercept'][Math.floor(Math.random() * 3)]
   };
 }
