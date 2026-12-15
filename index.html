@@ -503,6 +503,7 @@ function renderNations() {
   });
 }
 function joinNation(key) {
+  if (key === 'farm') { log('ファーム共和国には所属できません'); return; }
   const n = nations[key];
   if (player.money < n.cost) { log('資金不足'); return; }
   player.money -= n.cost;
@@ -1037,6 +1038,7 @@ function populateStartNations() {
   const sel = document.getElementById('start-nation');
   if (!sel) return;
   Object.keys(nations).forEach(key => {
+    if (key === 'farm') return;
     const opt = document.createElement('option');
     opt.value = key;
     opt.textContent = nations[key].name;
