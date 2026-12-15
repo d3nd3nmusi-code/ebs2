@@ -378,10 +378,12 @@ auth.signInAnonymously()
 function loadPlayerData(uid) {
   db.ref('players/' + uid).once('value').then(snap => {
     const data = snap.val();
-    if (data) {
+    if (data && data.name) {
       Object.assign(player, data);
       if (!player.researched) player.researched = [];
-      log('クラウドデータを読み込み');
+      document.getElementById('start-screen').style.display = 'none';
+      gameStarted = true;
+      log('クラウドデータを読み込みました');
       updateUI();
     } else {
       log('新規プレイヤーです');
