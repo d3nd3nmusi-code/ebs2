@@ -1047,31 +1047,9 @@ function populateStartNations() {
   });
 }
 function startGame() {
-  try {
-    const name = document.getElementById('start-name').value.trim() || 'エースパイロット';
-    const nationKey = document.getElementById('start-nation').value;
-    player.name = name;
-    if (nationKey) player.nation = nationKey;
-    const nameEl = document.getElementById('p-name');
-    if (nameEl) nameEl.textContent = name;
-
-    // スタート画面を消す
-    const screen = document.getElementById('start-screen');
-    if (screen) screen.style.display = 'none';
-
-    // ログイン済みならデータをロード
-    if (auth && auth.currentUser) {
-      loadPlayerData(auth.currentUser.uid);
-    } else {
-      updateUI();
-      savePlayerData();
-    }
-    log(name + ' としてゲーム開始' + (nationKey ? '（所属: ' + nations[nationKey].name + '）' : ''));
-  } catch (e) {
-    log('開始エラー: ' + e.message);
-    const screen = document.getElementById('start-screen');
-    if (screen) screen.style.display = 'none';
-  }
+  alert('ゲーム開始');
+  document.getElementById('start-screen').style.display = 'none';
+  log('ゲームを開始しました');
 }
 populateStartNations();
 renderBattlePrep();
