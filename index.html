@@ -8,10 +8,12 @@
 body { margin: 0; font-family: system-ui, sans-serif; background: #0a0a12; color: #e0e0ff; }
 header { text-align: center; padding: 12px; background: #1e293b; }
 h1 { margin: 0; color: #00ffff; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px; font-size: 0.9em; }
 .nav-buttons { padding: 10px; text-align: center; }
 button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; margin: 3px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-.log { height: 150px; overflow-y: auto; background: #0f172a; padding: 8px; border-radius: 8px; font-family: monospace; margin: 10px; }
+.log { height: 120px; overflow-y: auto; background: #0f172a; padding: 8px; border-radius: 8px; font-family: monospace; margin: 10px; font-size: 0.85em; }
 .section { display: none; padding: 10px; background: #1e293b; margin: 10px; border-radius: 8px; }
+.equip-item { background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3); border-radius: 6px; padding: 6px; margin: 4px 0; font-size: 0.85em; }
 </style>
 </head>
 <body>
@@ -20,88 +22,209 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
   <p>CGIエンドレスバトル 現代版</p>
 </header>
 
+<div class="stats">
+  <div>名前: <span id="p-name">エースパイロット</span></div>
+  <div>所属: <span id="p-nation">無所属</span></div>
+  <div>レベル: <span id="p-level">1</span></div>
+  <div>資金: <span id="p-money">5000</span> G</div>
+  <div>HP: <span id="p-hp">100</span>/<span id="p-maxhp">100</span></div>
+  <div>攻撃: <span id="p-atk">10</span></div>
+</div>
+
 <div class="nav-buttons">
   <button onclick="toggleSection('shop-section')">ショップ</button>
   <button onclick="toggleSection('inv-section')">インベントリ</button>
   <button onclick="toggleSection('nation-section')">所属・内政</button>
   <button onclick="toggleSection('battle-prep')">戦闘準備</button>
   <button onclick="savePlayerData()">保存</button>
-  <button onclick="alert('動作確認OK')">テスト</button>
 </div>
 
 <div id="shop-section" class="section">
   <h3>ショップ</h3>
-  <div id="shop">ショップ準備中...</div>
+  <div id="shop"></div>
 </div>
 
 <div id="inv-section" class="section">
   <h3>インベントリ</h3>
-  <div id="inventory">所持なし</div>
+  <div id="inventory"></div>
 </div>
 
 <div id="nation-section" class="section">
   <h3>所属・内政</h3>
-  <div id="nation-info">無所属</div>
+  <div id="nation-buttons"></div>
+  <button onclick="createNation()">新国家を建国（10000G）</button>
+  <div id="nation-info"></div>
 </div>
 
 <div id="battle-prep" class="section">
   <h3>戦闘準備</h3>
-  <button onclick="startSimpleBattle()">戦闘開始</button>
+  <div id="enemy-buttons"></div>
+  <button onclick="startBattle()">戦闘開始</button>
 </div>
 
 <div class="log" id="log">ゲーム起動中...</div>
 
 <script>
+const itemTemplates = {
+  w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 800, atk: 8 },
+  w_blade: { name: 'ヒートソード', type: 'weapon', cost: 1200, atk: 12 },
+  a_basic: { name: '標準装甲', type: 'armor', cost: 700, def: 6 },
+  a_shield: { name: 'エネルギーシールド', type: 'armor', cost: 1500, def: 10 }
+};
+
+let nextId = 1;
 let player = {
-  name: 'エースパイロット',
-  level: 1,
-  hp: 100,
-  maxHp: 100,
-  atk: 10,
-  def: 5,
-  money: 5000,
-  exp: 0,
-  nation: null,
-  inventory: []
+  name: 'エースパイロット', level: 1, hp: 100, maxHp: 100, atk: 10, def: 5,
+  money: 5000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null, nation: null
+};
+
+const nations = {
+  alpha: { name: 'アルファ共和国', bonus: 1.15, color: '#00ffff' },
+  beta: { name: 'ベータ帝国', bonus: 1.20, color: '#ff4444' },
+  gamma: { name: 'ガンマ同盟', bonus: 1.10, color: '#44ff44' }
 };
 
 function log(msg) {
   const el = document.getElementById('log');
-  if (el) el.innerHTML += msg + '<br>';
+  if (el) { el.innerHTML += msg + '<br>'; el.scrollTop = el.scrollHeight; }
 }
 
 function toggleSection(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const isHidden = el.style.display === 'none' || el.style.display === '';
   document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
-  el.style.display = isHidden ? 'block' : 'none';
-  log(id + ' を表示');
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'block';
+  if (id === 'shop-section') renderShop();
+  if (id === 'inv-section') renderInventory();
+  if (id === 'nation-section') renderNations();
+  if (id === 'battle-prep') renderBattlePrep();
 }
 
-function startSimpleBattle() {
-  log('戦闘開始！');
-  const win = Math.random() > 0.4;
+function renderShop() {
+  const el = document.getElementById('shop');
+  el.innerHTML = '';
+  Object.keys(itemTemplates).forEach(key => {
+    const t = itemTemplates[key];
+    const div = document.createElement('div');
+    div.className = 'equip-item';
+    div.innerHTML = t.name + ' (' + t.cost + 'G) <button onclick="buyItem(\'' + key + '\')">購入</button>';
+    el.appendChild(div);
+  });
+}
+
+function buyItem(key) {
+  const t = itemTemplates[key];
+  if (player.money < t.cost) { log('資金不足'); return; }
+  player.money -= t.cost;
+  const item = { id: nextId++, template: key, name: t.name, type: t.type, atk: t.atk || 0, def: t.def || 0 };
+  player.inventory.push(item);
+  log(t.name + ' を購入');
+  updateUI();
+  renderInventory();
+}
+
+function renderInventory() {
+  const el = document.getElementById('inventory');
+  el.innerHTML = '';
+  if (!player.inventory.length) { el.innerHTML = '所持なし'; return; }
+  player.inventory.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'equip-item';
+    const eq = (player.equippedWeapon && player.equippedWeapon.id === item.id) || (player.equippedArmor && player.equippedArmor.id === item.id);
+    div.innerHTML = item.name + (eq ? ' [装備中]' : '') + ' <button onclick="equipItem(' + item.id + ')">装備</button>';
+    el.appendChild(div);
+  });
+}
+
+function equipItem(id) {
+  const item = player.inventory.find(i => i.id === id);
+  if (!item) return;
+  if (item.type === 'weapon') player.equippedWeapon = item;
+  else player.equippedArmor = item;
+  log(item.name + ' を装備');
+  updateUI();
+  renderInventory();
+}
+
+function renderNations() {
+  const el = document.getElementById('nation-buttons');
+  el.innerHTML = '';
+  Object.keys(nations).forEach(key => {
+    const n = nations[key];
+    const btn = document.createElement('button');
+    btn.textContent = n.name + (player.nation === key ? ' [所属中]' : '');
+    btn.onclick = () => { player.nation = key; log(n.name + ' に所属'); updateUI(); renderNations(); };
+    el.appendChild(btn);
+  });
+  const info = document.getElementById('nation-info');
+  const cur = player.nation ? nations[player.nation] : null;
+  info.textContent = cur ? '現在: ' + cur.name : '無所属';
+}
+
+function createNation() {
+  if (player.money < 10000) { log('建国費用不足'); return; }
+  const name = prompt('国名を入力');
+  if (!name) return;
+  player.money -= 10000;
+  const key = 'n' + Date.now();
+  nations[key] = { name: name, bonus: 1.05, color: '#ffff00' };
+  player.nation = key;
+  log('新国家「' + name + '」を建国');
+  updateUI();
+  renderNations();
+}
+
+function renderBattlePrep() {
+  const el = document.getElementById('enemy-buttons');
+  el.innerHTML = '';
+  ['弱い敵', '普通の敵', '強い敵'].forEach((name, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = name;
+    btn.onclick = () => { window.selectedEnemy = { name, power: 8 + i * 6 }; log(name + ' を選択'); };
+    el.appendChild(btn);
+  });
+}
+
+function startBattle() {
+  if (!window.selectedEnemy) { log('敵を選択してください'); return; }
+  const enemy = window.selectedEnemy;
+  const myPower = player.atk + (player.equippedWeapon ? player.equippedWeapon.atk : 0);
+  const win = myPower >= enemy.power || Math.random() > 0.5;
+  log('戦闘開始！ vs ' + enemy.name);
   if (win) {
-    player.money += 200;
-    player.exp += 50;
-    log('勝利！ +200G EXP+50');
+    const reward = 150 + Math.floor(Math.random() * 100);
+    player.money += reward;
+    player.exp += 40;
+    log('勝利！ +' + reward + 'G');
     if (player.exp >= player.level * 100) {
       player.level++;
       player.exp = 0;
+      player.maxHp += 10;
+      player.hp = player.maxHp;
       log('レベルアップ！ Lv.' + player.level);
     }
   } else {
+    player.hp = Math.max(1, player.hp - 20);
     log('敗北...');
   }
-  log('資金: ' + player.money + 'G / Lv.' + player.level);
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('p-name').textContent = player.name;
+  document.getElementById('p-level').textContent = player.level;
+  document.getElementById('p-money').textContent = player.money;
+  document.getElementById('p-hp').textContent = player.hp;
+  document.getElementById('p-maxhp').textContent = player.maxHp;
+  document.getElementById('p-atk').textContent = player.atk;
+  const n = player.nation ? nations[player.nation] : null;
+  document.getElementById('p-nation').textContent = n ? n.name : '無所属';
 }
 
 function savePlayerData() {
-  log('保存しました（ローカル）');
   try {
     localStorage.setItem('eb_save', JSON.stringify(player));
-  } catch(e) {}
+    log('保存しました');
+  } catch(e) { log('保存失敗'); }
 }
 
 function loadLocal() {
@@ -109,13 +232,15 @@ function loadLocal() {
     const data = localStorage.getItem('eb_save');
     if (data) {
       player = JSON.parse(data);
-      log('ローカルデータを読み込みました');
+      log('データを読み込みました');
+      updateUI();
     }
   } catch(e) {}
 }
 
 loadLocal();
-log('ゲーム起動完了。ボタンを押して操作してください。');
+log('ゲーム起動完了。');
+updateUI();
 </script>
 </body>
 </html>
