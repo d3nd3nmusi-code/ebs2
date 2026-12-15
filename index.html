@@ -505,11 +505,13 @@ function renderNations() {
 function joinNation(key) {
   if (key === 'farm') { log('ファーム共和国には所属できません'); return; }
   const n = nations[key];
-  if (player.money < n.cost) { log('資金不足'); return; }
-  player.money -= n.cost;
+  if (!n) { log('国家が見つかりません'); return; }
+  if (n.cost && player.money < n.cost) { log('資金不足'); return; }
+  if (n.cost) player.money -= n.cost;
   player.nation = key;
   log(n.name + ' に所属');
   updateUI();
+  renderNations();
 }
 function showNationForm() { document.getElementById('nation-form').style.display = 'block'; }
 function hideNationForm() { document.getElementById('nation-form').style.display = 'none'; }
