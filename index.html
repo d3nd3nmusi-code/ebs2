@@ -1092,14 +1092,21 @@ function loadPlayerData(uid) {
   db.ref('players/' + uid).once('value').then((snap) => {
     const data = snap.val();
     if (data) {
-      // 保存データがあれば復元してスタート画面をスキップ
       Object.assign(player, data);
+      // 装備の参照をインベントリから再リンク
+      if (player.equippedWeapon && player.inventory) {
+        const w = player.inventory.find(i => i.id === player.equippedWeapon.id);
+        if (w) player.equippedWeapon = w;
+      }
+      if (player.equippedArmor && player.inventory) {
+        const a = player.inventory.find(i => i.id === player.equippedArmor.id);
+        if (a) player.equippedArmor = a;
+      }
       log('クラウドデータ読み込み完了');
       document.getElementById('start-screen').style.display = 'none';
       updateUI();
     } else {
       log('新規プレイヤーです。名前と所属を選んでください');
-      // スタート画面はそのまま表示
     }
   });
 }
