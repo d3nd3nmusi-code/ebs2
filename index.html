@@ -1052,10 +1052,18 @@ function startGame() {
     if (nationKey) player.nation = nationKey;
     const nameEl = document.getElementById('p-name');
     if (nameEl) nameEl.textContent = name;
+
+    // スタート画面を消す
     const screen = document.getElementById('start-screen');
     if (screen) screen.style.display = 'none';
-    updateUI();
-    savePlayerData();
+
+    // ログイン済みならデータをロード
+    if (auth && auth.currentUser) {
+      loadPlayerData(auth.currentUser.uid);
+    } else {
+      updateUI();
+      savePlayerData();
+    }
     log(name + ' としてゲーム開始' + (nationKey ? '（所属: ' + nations[nationKey].name + '）' : ''));
   } catch (e) {
     log('開始エラー: ' + e.message);
@@ -1111,7 +1119,6 @@ function loadPlayerData(uid) {
         if (a) player.equippedArmor = a;
       }
       log('クラウドデータ読み込み完了');
-      // スタート画面はユーザーが押すまで表示したまま
       updateUI();
     } else {
       log('新規プレイヤーです。名前と所属を選んでください');
