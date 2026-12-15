@@ -83,7 +83,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
       <option value="">無所属</option>
     </select>
   </div>
-  <button onclick="startGame()" style="margin-top:20px; padding:10px 30px; font-size:1.1em; cursor:pointer; z-index:1001;">ゲーム開始</button>
+  <button id="start-btn" style="margin-top:20px; padding:10px 30px; font-size:1.1em; cursor:pointer; z-index:1001;">ゲーム開始</button>
 </div>
 <header>
   <h1>ENDLESS BATTLE</h1>
@@ -1218,6 +1218,15 @@ sendChat = function() {
   renderChat();
 };
 log('Firebase リアルタイムチャット接続完了');
+
+// スタートボタンの確実なバインド
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('start-btn');
+  if (btn) btn.onclick = startGame;
+});
+if (document.getElementById('start-btn')) {
+  document.getElementById('start-btn').onclick = startGame;
+}
 </script>
 </body>
 </html>
