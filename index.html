@@ -32,6 +32,7 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
   <div>資金: <span id="p-money">5000</span> G</div>
   <div>HP: <span id="p-hp">100</span>/<span id="p-maxhp">100</span></div>
   <div>攻撃: <span id="p-atk">10</span></div>
+  <div>機体: <span id="p-mecha">標準機体</span></div>
 </div>
 
 <div class="nav-buttons">
@@ -39,6 +40,7 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
   <button onclick="toggleSection('inv-section')">インベントリ</button>
   <button onclick="toggleSection('nation-section')">所属・内政</button>
   <button onclick="toggleSection('battle-prep')">戦闘準備</button>
+  <button onclick="toggleSection('chat-section')">チャット</button>
   <button onclick="savePlayerData()">保存</button>
 </div>
 
@@ -57,12 +59,21 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
   <div id="nation-buttons"></div>
   <button onclick="createNation()">新国家を建国（10000G）</button>
   <div id="nation-info"></div>
+  <div id="mecha-select"></div>
+  <div id="tech-tree"></div>
 </div>
 
 <div id="battle-prep" class="section">
   <h3>戦闘準備</h3>
   <div id="enemy-buttons"></div>
   <button onclick="startBattle()">戦闘開始</button>
+</div>
+
+<div id="chat-section" class="section">
+  <h3>チャット</h3>
+  <div id="chat-log" class="log"></div>
+  <input id="chat-input" type="text" placeholder="メッセージ" style="width:70%;">
+  <button onclick="sendChat()">送信</button>
 </div>
 
 <div class="log" id="log">ゲーム起動中...</div>
@@ -75,10 +86,22 @@ const itemTemplates = {
   a_shield: { name: 'エネルギーシールド', type: 'armor', cost: 1500, def: 10 }
 };
 
+const mechaList = [
+  { id: 'basic', name: '標準機体', atk: 0, def: 0 },
+  { id: 'assault', name: 'アサルト機体', atk: 5, def: 2 },
+  { id: 'heavy', name: 'ヘビー機体', atk: 3, def: 8 }
+];
+
+const techTree = [
+  { id: 'beam_basic', name: 'ビーム基礎', cost: 300, desc: '標準ビーム解放' },
+  { id: 'armor_basic', name: '装甲基礎', cost: 280, desc: '標準装甲解放' }
+];
+
 let nextId = 1;
 let player = {
   name: 'エースパイロット', level: 1, hp: 100, maxHp: 100, atk: 10, def: 5,
-  money: 5000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null, nation: null
+  money: 5000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null, nation: null,
+  currentMecha: 'basic', researched: []
 };
 
 const nations = {
@@ -86,6 +109,8 @@ const nations = {
   beta: { name: 'ベータ帝国', bonus: 1.20, color: '#ff4444' },
   gamma: { name: 'ガンマ同盟', bonus: 1.10, color: '#44ff44' }
 };
+
+let chatMessages = [];
 
 function log(msg) {
   const el = document.getElementById('log');
@@ -98,8 +123,9 @@ function toggleSection(id) {
   if (el) el.style.display = 'block';
   if (id === 'shop-section') renderShop();
   if (id === 'inv-section') renderInventory();
-  if (id === 'nation-section') renderNations();
+  if (id === 'nation-section') { renderNations(); renderMecha(); renderTech(); }
   if (id === 'battle-prep') renderBattlePrep();
+  if (id === 'chat-section') renderChat();
 }
 
 function renderShop() {
@@ -176,6 +202,40 @@ function createNation() {
   renderNations();
 }
 
+function renderMecha() {
+  const el = document.getElementById('mecha-select');
+  el.innerHTML = '<h4>機体</h4>';
+  mechaList.forEach(m => {
+    const btn = document.createElement('button');
+    btn.textContent = m.name + (player.currentMecha === m.id ? ' [使用中]' : '');
+    btn.onclick = () => { player.currentMecha = m.id; log(m.name + ' に乗り換え'); updateUI(); renderMecha(); };
+    el.appendChild(btn);
+  });
+}
+
+function renderTech() {
+  const el = document.getElementById('tech-tree');
+  el.innerHTML = '<h4>技術ツリー</h4>';
+  techTree.forEach(t => {
+    const researched = player.researched.includes(t.id);
+    const div = document.createElement('div');
+    div.className = 'equip-item';
+    div.innerHTML = t.name + ' (' + t.cost + 'G) ' + (researched ? '[完了]' : '<button onclick="researchTech(\'' + t.id + '\')">研究</button>');
+    el.appendChild(div);
+  });
+}
+
+function researchTech(id) {
+  const t = techTree.find(x => x.id === id);
+  if (!t || player.researched.includes(id)) return;
+  if (player.money < t.cost) { log('資金不足'); return; }
+  player.money -= t.cost;
+  player.researched.push(id);
+  log(t.name + ' を研究完了');
+  updateUI();
+  renderTech();
+}
+
 function renderBattlePrep() {
   const el = document.getElementById('enemy-buttons');
   el.innerHTML = '';
@@ -190,8 +250,9 @@ function renderBattlePrep() {
 function startBattle() {
   if (!window.selectedEnemy) { log('敵を選択してください'); return; }
   const enemy = window.selectedEnemy;
-  const myPower = player.atk + (player.equippedWeapon ? player.equippedWeapon.atk : 0);
-  const win = myPower >= enemy.power || Math.random() > 0.5;
+  const mecha = mechaList.find(m => m.id === player.currentMecha) || mechaList[0];
+  const myPower = player.atk + (player.equippedWeapon ? player.equippedWeapon.atk : 0) + mecha.atk;
+  const win = myPower >= enemy.power || Math.random() > 0.45;
   log('戦闘開始！ vs ' + enemy.name);
   if (win) {
     const reward = 150 + Math.floor(Math.random() * 100);
@@ -212,6 +273,21 @@ function startBattle() {
   updateUI();
 }
 
+function renderChat() {
+  const el = document.getElementById('chat-log');
+  el.innerHTML = chatMessages.map(m => m.user + ': ' + m.msg).join('<br>');
+}
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  chatMessages.push({ user: player.name, msg });
+  input.value = '';
+  renderChat();
+  log('チャット送信');
+}
+
 function updateUI() {
   document.getElementById('p-name').textContent = player.name;
   document.getElementById('p-level').textContent = player.level;
@@ -221,6 +297,8 @@ function updateUI() {
   document.getElementById('p-atk').textContent = player.atk;
   const n = player.nation ? nations[player.nation] : null;
   document.getElementById('p-nation').textContent = n ? n.name : '無所属';
+  const mecha = mechaList.find(m => m.id === player.currentMecha);
+  document.getElementById('p-mecha').textContent = mecha ? mecha.name : '標準機体';
 }
 
 // ===== Firebase =====
@@ -249,6 +327,7 @@ function loadPlayerData(uid) {
     const data = snap.val();
     if (data) {
       Object.assign(player, data);
+      if (!player.researched) player.researched = [];
       log('クラウドデータを読み込み');
       updateUI();
     } else {
@@ -272,7 +351,9 @@ function savePlayerData() {
     nation: player.nation,
     inventory: player.inventory || [],
     equippedWeapon: player.equippedWeapon,
-    equippedArmor: player.equippedArmor
+    equippedArmor: player.equippedArmor,
+    currentMecha: player.currentMecha,
+    researched: player.researched || []
   };
   db.ref('players/' + user.uid).set(saveData)
     .then(() => log('クラウドに保存しました'))
