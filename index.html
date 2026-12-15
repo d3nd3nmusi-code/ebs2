@@ -17,9 +17,26 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
 .log { height: 120px; overflow-y: auto; background: #0f172a; padding: 8px; border-radius: 8px; font-family: monospace; margin: 10px; font-size: 0.85em; }
 .section { display: none; padding: 10px; background: #1e293b; margin: 10px; border-radius: 8px; }
 .equip-item { background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3); border-radius: 6px; padding: 6px; margin: 4px 0; font-size: 0.85em; }
+#start-screen { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #0ff; }
 </style>
 </head>
 <body>
+<div id="start-screen">
+  <h2>ENDLESS BATTLE</h2>
+  <div style="margin:10px 0;">
+    プレイヤー名: <input id="start-name" type="text" value="エースパイロット" style="padding:6px;">
+  </div>
+  <div style="margin:10px 0;">
+    所属国: <select id="start-nation" style="padding:6px;">
+      <option value="">無所属</option>
+      <option value="alpha">アルファ共和国</option>
+      <option value="beta">ベータ帝国</option>
+      <option value="gamma">ガンマ同盟</option>
+    </select>
+  </div>
+  <button onclick="startGame()" style="margin-top:15px; padding:10px 30px;">ゲーム開始</button>
+</div>
+
 <header>
   <h1>ENDLESS BATTLE</h1>
   <p>CGIエンドレスバトル 現代版</p>
@@ -80,10 +97,13 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
 
 <script>
 const itemTemplates = {
-  w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 800, atk: 8 },
-  w_blade: { name: 'ヒートソード', type: 'weapon', cost: 1200, atk: 12 },
-  a_basic: { name: '標準装甲', type: 'armor', cost: 700, def: 6 },
-  a_shield: { name: 'エネルギーシールド', type: 'armor', cost: 1500, def: 10 }
+  w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 800, atk: 8, evolveTo: 'w_plus' },
+  w_plus:  { name: '強化ビームライフル', type: 'weapon', cost: 0, atk: 15, evolveTo: null },
+  w_blade: { name: 'ヒートソード', type: 'weapon', cost: 1200, atk: 12, evolveTo: 'w_blade2' },
+  w_blade2:{ name: 'プラズマソード', type: 'weapon', cost: 0, atk: 20, evolveTo: null },
+  a_basic: { name: '標準装甲', type: 'armor', cost: 700, def: 6, evolveTo: 'a_plus' },
+  a_plus:  { name: '強化装甲', type: 'armor', cost: 0, def: 12, evolveTo: null },
+  a_shield:{ name: 'エネルギーシールド', type: 'armor', cost: 1500, def: 10, evolveTo: null }
 };
 
 const mechaList = [
@@ -111,13 +131,26 @@ const nations = {
 };
 
 let chatMessages = [];
+let gameStarted = false;
 
 function log(msg) {
   const el = document.getElementById('log');
   if (el) { el.innerHTML += msg + '<br>'; el.scrollTop = el.scrollHeight; }
 }
 
+function startGame() {
+  const name = document.getElementById('start-name').value.trim() || 'エースパイロット';
+  const nation = document.getElementById('start-nation').value;
+  player.name = name;
+  player.nation = nation || null;
+  document.getElementById('start-screen').style.display = 'none';
+  gameStarted = true;
+  log('ゲーム開始！ ' + name);
+  updateUI();
+}
+
 function toggleSection(id) {
+  if (!gameStarted) return;
   document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
   const el = document.getElementById(id);
   if (el) el.style.display = 'block';
@@ -133,6 +166,7 @@ function renderShop() {
   el.innerHTML = '';
   Object.keys(itemTemplates).forEach(key => {
     const t = itemTemplates[key];
+    if (t.cost <= 0) return;
     const div = document.createElement('div');
     div.className = 'equip-item';
     div.innerHTML = t.name + ' (' + t.cost + 'G) <button onclick="buyItem(\'' + key + '\')">購入</button>';
@@ -144,7 +178,7 @@ function buyItem(key) {
   const t = itemTemplates[key];
   if (player.money < t.cost) { log('資金不足'); return; }
   player.money -= t.cost;
-  const item = { id: nextId++, template: key, name: t.name, type: t.type, atk: t.atk || 0, def: t.def || 0 };
+  const item = { id: nextId++, template: key, name: t.name, type: t.type, atk: t.atk || 0, def: t.def || 0, evolveTo: t.evolveTo };
   player.inventory.push(item);
   log(t.name + ' を購入');
   updateUI();
@@ -159,7 +193,11 @@ function renderInventory() {
     const div = document.createElement('div');
     div.className = 'equip-item';
     const eq = (player.equippedWeapon && player.equippedWeapon.id === item.id) || (player.equippedArmor && player.equippedArmor.id === item.id);
-    div.innerHTML = item.name + (eq ? ' [装備中]' : '') + ' <button onclick="equipItem(' + item.id + ')">装備</button>';
+    let html = item.name + (eq ? ' [装備中]' : '') + ' <button onclick="equipItem(' + item.id + ')">装備</button>';
+    if (item.evolveTo) {
+      html += ' <button onclick="evolveItem(' + item.id + ')">進化</button>';
+    }
+    div.innerHTML = html;
     el.appendChild(div);
   });
 }
@@ -170,6 +208,21 @@ function equipItem(id) {
   if (item.type === 'weapon') player.equippedWeapon = item;
   else player.equippedArmor = item;
   log(item.name + ' を装備');
+  updateUI();
+  renderInventory();
+}
+
+function evolveItem(id) {
+  const item = player.inventory.find(i => i.id === id);
+  if (!item || !item.evolveTo) return;
+  const next = itemTemplates[item.evolveTo];
+  if (!next) return;
+  item.template = item.evolveTo;
+  item.name = next.name;
+  item.atk = next.atk || 0;
+  item.def = next.def || 0;
+  item.evolveTo = next.evolveTo;
+  log(item.name + ' に進化');
   updateUI();
   renderInventory();
 }
