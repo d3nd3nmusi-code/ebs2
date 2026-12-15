@@ -1054,7 +1054,9 @@ function startGame() {
 populateStartNations();
 renderBattlePrep();
 updateUI();
-log('ENDLESS BATTLE 全機能版起動。ショップ・装備・国家内政・技術ツリー・チャット・戦闘準備システム搭載。');
+log('ENDLESS BATTLE 起動');
+document.getElementById('start-screen').style.display = 'none';
+updateUI();
 
 // ===== Firebase リアルタイムチャット =====
 log('Firebase初期化開始');
