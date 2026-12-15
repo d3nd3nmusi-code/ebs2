@@ -1094,12 +1094,12 @@ function loadPlayerData(uid) {
     if (data) {
       Object.assign(player, data);
       // 装備の参照をインベントリから再リンク
-      if (player.equippedWeapon && player.inventory) {
-        const w = player.inventory.find(i => i.id === player.equippedWeapon.id);
+      if (data.equippedWeaponId && player.inventory) {
+        const w = player.inventory.find(i => i.id === data.equippedWeaponId);
         if (w) player.equippedWeapon = w;
       }
-      if (player.equippedArmor && player.inventory) {
-        const a = player.inventory.find(i => i.id === player.equippedArmor.id);
+      if (data.equippedArmorId && player.inventory) {
+        const a = player.inventory.find(i => i.id === data.equippedArmorId);
         if (a) player.equippedArmor = a;
       }
       log('クラウドデータ読み込み完了');
@@ -1112,45 +1112,48 @@ function loadPlayerData(uid) {
 }
 
 function savePlayerData() {
-  const user = auth && auth.currentUser;
-  if (!user) {
-    log('保存失敗: ログインしていません');
-    return;
+  try {
+    const user = auth && auth.currentUser;
+    if (!user) {
+      log('保存失敗: ログインしていません');
+      return;
+    }
+    const cleanInventory = (player.inventory || []).map(item => ({
+      id: item.id,
+      template: item.template,
+      name: item.name,
+      type: item.type,
+      level: item.level || 1,
+      exp: item.exp || 0,
+      expToNext: item.expToNext || 50,
+      atk: item.atk || 0,
+      def: item.def || 0,
+      evolveTo: item.evolveTo || null
+    }));
+    const saveData = {
+      name: player.name || '',
+      level: player.level || 1,
+      hp: player.hp || 100,
+      maxHp: player.maxHp || 100,
+      atk: player.atk || 10,
+      def: player.def || 5,
+      spd: player.spd || 5,
+      money: player.money || 0,
+      exp: player.exp || 0,
+      nation: player.nation || null,
+      materials: player.materials || 0,
+      consecutiveWins: player.consecutiveWins || 0,
+      currentMecha: player.currentMecha || 'basic',
+      inventory: cleanInventory,
+      equippedWeaponId: player.equippedWeapon ? player.equippedWeapon.id : null,
+      equippedArmorId: player.equippedArmor ? player.equippedArmor.id : null
+    };
+    db.ref('players/' + user.uid).set(saveData)
+      .then(() => log('進行状況を保存しました'))
+      .catch(e => log('保存失敗: ' + (e.message || e)));
+  } catch (err) {
+    log('保存処理エラー: ' + err.message);
   }
-  // 循環参照を避けるため、保存用にクリーンなデータを作成
-  const cleanInventory = player.inventory.map(item => ({
-    id: item.id,
-    template: item.template,
-    name: item.name,
-    type: item.type,
-    level: item.level,
-    exp: item.exp,
-    expToNext: item.expToNext,
-    atk: item.atk || 0,
-    def: item.def || 0,
-    evolveTo: item.evolveTo || null
-  }));
-  const saveData = {
-    name: player.name,
-    level: player.level,
-    hp: player.hp,
-    maxHp: player.maxHp,
-    atk: player.atk,
-    def: player.def,
-    spd: player.spd,
-    money: player.money,
-    exp: player.exp,
-    nation: player.nation,
-    materials: player.materials,
-    consecutiveWins: player.consecutiveWins,
-    currentMecha: player.currentMecha,
-    inventory: cleanInventory,
-    equippedWeapon: player.equippedWeapon ? { id: player.equippedWeapon.id } : null,
-    equippedArmor: player.equippedArmor ? { id: player.equippedArmor.id } : null
-  };
-  db.ref('players/' + user.uid).set(saveData)
-    .then(() => log('進行状況を保存しました'))
-    .catch(e => log('保存失敗: ' + e.message));
 }
 
 // 定期保存（30秒ごと）と戦闘後など
