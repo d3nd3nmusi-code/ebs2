@@ -274,17 +274,17 @@ function renderMecha() {
   const el = document.getElementById('mecha-select');
   if (!el) return;
   el.innerHTML = '<h4>機体ツリー</h4>';
+  const currentProf = getMechaProf(player.currentMecha);
   mechaList.forEach(m => {
-    const prof = getMechaProf(m.id);
-    const unlocked = prof >= m.reqProf || m.id === 'basic';
+    const unlocked = currentProf >= m.reqProf || m.id === 'basic';
     const btn = document.createElement('button');
-    btn.textContent = m.name + ' (熟練' + prof + '/' + m.reqProf + ')' + (player.currentMecha === m.id ? ' [使用中]' : '');
+    btn.textContent = m.name + ' (必要熟練' + m.reqProf + ')' + (player.currentMecha === m.id ? ' [使用中]' : '');
     if (!unlocked) {
       btn.disabled = true;
     }
     btn.onclick = function() {
       if (!unlocked) {
-        log('熟練度不足: ' + m.name);
+        log('熟練度不足: ' + m.name + ' (現在' + currentProf + '/' + m.reqProf + ')');
         return;
       }
       player.currentMecha = m.id;
