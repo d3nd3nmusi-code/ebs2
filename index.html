@@ -1124,7 +1124,6 @@ function loadPlayerData(uid) {
       Object.assign(player, data);
       if (data.nationExp) playerNationExp = data.nationExp;
       if (data.isFounder) player.isFounder = data.isFounder;
-      // 装備の参照をインベントリから再リンク
       if (data.equippedWeaponId && player.inventory) {
         const w = player.inventory.find(i => i.id === data.equippedWeaponId);
         if (w) player.equippedWeapon = w;
@@ -1134,12 +1133,12 @@ function loadPlayerData(uid) {
         if (a) player.equippedArmor = a;
       }
       log('クラウドデータ読み込み完了');
-      document.getElementById('start-screen').style.display = 'none';
+      // スタート画面はユーザーが押すまで表示したまま
       updateUI();
     } else {
       log('新規プレイヤーです。名前と所属を選んでください');
     }
-  });
+  }).catch(e => log('データ読み込み失敗: ' + e.message));
 }
 
 function savePlayerData() {
