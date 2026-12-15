@@ -1117,6 +1117,19 @@ function savePlayerData() {
     log('保存失敗: ログインしていません');
     return;
   }
+  // 循環参照を避けるため、保存用にクリーンなデータを作成
+  const cleanInventory = player.inventory.map(item => ({
+    id: item.id,
+    template: item.template,
+    name: item.name,
+    type: item.type,
+    level: item.level,
+    exp: item.exp,
+    expToNext: item.expToNext,
+    atk: item.atk || 0,
+    def: item.def || 0,
+    evolveTo: item.evolveTo || null
+  }));
   const saveData = {
     name: player.name,
     level: player.level,
@@ -1131,9 +1144,9 @@ function savePlayerData() {
     materials: player.materials,
     consecutiveWins: player.consecutiveWins,
     currentMecha: player.currentMecha,
-    inventory: player.inventory,
-    equippedWeapon: player.equippedWeapon,
-    equippedArmor: player.equippedArmor
+    inventory: cleanInventory,
+    equippedWeapon: player.equippedWeapon ? { id: player.equippedWeapon.id } : null,
+    equippedArmor: player.equippedArmor ? { id: player.equippedArmor.id } : null
   };
   db.ref('players/' + user.uid).set(saveData)
     .then(() => log('進行状況を保存しました'))
