@@ -83,7 +83,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
       <option value="">無所属</option>
     </select>
   </div>
-  <button onclick="startGame()" style="margin-top:20px; padding:10px 30px; font-size:1.1em;">ゲーム開始</button>
+  <button onclick="startGame()" style="margin-top:20px; padding:10px 30px; font-size:1.1em; cursor:pointer; z-index:1001;">ゲーム開始</button>
 </div>
 <header>
   <h1>ENDLESS BATTLE</h1>
@@ -1068,15 +1068,20 @@ function populateStartNations() {
   });
 }
 function startGame() {
-  const name = document.getElementById('start-name').value.trim() || 'エースパイロット';
-  const nationKey = document.getElementById('start-nation').value;
-  player.name = name;
-  if (nationKey) player.nation = nationKey;
-  document.getElementById('p-name').textContent = name; // 即時反映
-  document.getElementById('start-screen').style.display = 'none';
-  updateUI();
-  savePlayerData();
-  log(name + ' としてゲーム開始' + (nationKey ? '（所属: ' + nations[nationKey].name + '）' : ''));
+  try {
+    const name = document.getElementById('start-name').value.trim() || 'エースパイロット';
+    const nationKey = document.getElementById('start-nation').value;
+    player.name = name;
+    if (nationKey) player.nation = nationKey;
+    document.getElementById('p-name').textContent = name;
+    document.getElementById('start-screen').style.display = 'none';
+    updateUI();
+    savePlayerData();
+    log(name + ' としてゲーム開始' + (nationKey ? '（所属: ' + nations[nationKey].name + '）' : ''));
+  } catch (e) {
+    log('開始エラー: ' + e.message);
+    document.getElementById('start-screen').style.display = 'none';
+  }
 }
 populateStartNations();
 renderBattlePrep();
