@@ -50,6 +50,7 @@ button { background: #22d3ee; color: #0f172a; border: none; padding: 8px 14px; m
   <div>HP: <span id="p-hp">100</span>/<span id="p-maxhp">100</span></div>
   <div>攻撃: <span id="p-atk">10</span></div>
   <div>機体: <span id="p-mecha">標準機体</span></div>
+  <div>熟練: <span id="p-prof">0</span></div>
 </div>
 
 <div class="nav-buttons">
@@ -107,9 +108,12 @@ const itemTemplates = {
 };
 
 const mechaList = [
-  { id: 'basic', name: '標準機体', atk: 0, def: 0 },
-  { id: 'assault', name: 'アサルト機体', atk: 5, def: 2 },
-  { id: 'heavy', name: 'ヘビー機体', atk: 3, def: 8 }
+  { id: 'basic', name: '標準機体', atk: 0, def: 0, reqProf: 0 },
+  { id: 'assault', name: 'アサルト機体', atk: 5, def: 2, reqProf: 5 },
+  { id: 'heavy', name: 'ヘビー機体', atk: 3, def: 8, reqProf: 5 },
+  { id: 'sniper', name: 'スナイパー機体', atk: 8, def: 0, reqProf: 10 },
+  { id: 'support', name: 'サポート機体', atk: 2, def: 5, reqProf: 8 },
+  { id: 'elite', name: 'エリート機体', atk: 10, def: 5, reqProf: 15 }
 ];
 
 const techTree = [
@@ -121,7 +125,7 @@ let nextId = 1;
 let player = {
   name: 'エースパイロット', level: 1, hp: 100, maxHp: 100, atk: 10, def: 5,
   money: 5000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null, nation: null,
-  currentMecha: 'basic', researched: []
+  currentMecha: 'basic', researched: [], mechaProf: {}
 };
 
 const nations = {
@@ -159,6 +163,16 @@ function toggleSection(id) {
   if (id === 'nation-section') { renderNations(); renderMecha(); renderTech(); }
   if (id === 'battle-prep') renderBattlePrep();
   if (id === 'chat-section') renderChat();
+}
+
+function getMechaProf(id) {
+  if (!player.mechaProf) player.mechaProf = {};
+  return player.mechaProf[id] || 0;
+}
+
+function addMechaProf(id, amount) {
+  if (!player.mechaProf) player.mechaProf = {};
+  player.mechaProf[id] = (player.mechaProf[id] || 0) + amount;
 }
 
 function renderShop() {
@@ -257,11 +271,20 @@ function createNation() {
 
 function renderMecha() {
   const el = document.getElementById('mecha-select');
-  el.innerHTML = '<h4>機体</h4>';
+  el.innerHTML = '<h4>機体ツリー</h4>';
   mechaList.forEach(m => {
+    const prof = getMechaProf(m.id);
+    const unlocked = prof >= m.reqProf || m.id === 'basic';
     const btn = document.createElement('button');
-    btn.textContent = m.name + (player.currentMecha === m.id ? ' [使用中]' : '');
-    btn.onclick = () => { player.currentMecha = m.id; log(m.name + ' に乗り換え'); updateUI(); renderMecha(); };
+    btn.textContent = m.name + ' (熟練' + prof + '/' + m.reqProf + ')' + (player.currentMecha === m.id ? ' [使用中]' : '');
+    btn.disabled = !unlocked;
+    btn.onclick = () => {
+      if (!unlocked) return;
+      player.currentMecha = m.id;
+      log(m.name + ' に乗り換え');
+      updateUI();
+      renderMecha();
+    };
     el.appendChild(btn);
   });
 }
@@ -311,7 +334,8 @@ function startBattle() {
     const reward = 150 + Math.floor(Math.random() * 100);
     player.money += reward;
     player.exp += 40;
-    log('勝利！ +' + reward + 'G');
+    addMechaProf(player.currentMecha, 1);
+    log('勝利！ +' + reward + 'G 熟練+1');
     if (player.exp >= player.level * 100) {
       player.level++;
       player.exp = 0;
@@ -352,6 +376,7 @@ function updateUI() {
   document.getElementById('p-nation').textContent = n ? n.name : '無所属';
   const mecha = mechaList.find(m => m.id === player.currentMecha);
   document.getElementById('p-mecha').textContent = mecha ? mecha.name : '標準機体';
+  document.getElementById('p-prof').textContent = getMechaProf(player.currentMecha);
 }
 
 // ===== Firebase =====
@@ -381,6 +406,7 @@ function loadPlayerData(uid) {
     if (data && data.name) {
       Object.assign(player, data);
       if (!player.researched) player.researched = [];
+      if (!player.mechaProf) player.mechaProf = {};
       document.getElementById('start-screen').style.display = 'none';
       gameStarted = true;
       log('クラウドデータを読み込みました');
@@ -408,7 +434,8 @@ function savePlayerData() {
     equippedWeapon: player.equippedWeapon,
     equippedArmor: player.equippedArmor,
     currentMecha: player.currentMecha,
-    researched: player.researched || []
+    researched: player.researched || [],
+    mechaProf: player.mechaProf || {}
   };
   db.ref('players/' + user.uid).set(saveData)
     .then(() => log('クラウドに保存しました'))
