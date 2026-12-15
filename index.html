@@ -287,15 +287,12 @@ function log(msg) {
 }
 console.log('log関数定義完了');
 function toggleSection(id) {
-  try {
-    document.querySelectorAll('#shop-section, #inv-section, #nation-section, #chat-section, #bbs-section, #battle-prep').forEach(s => {
-      if (s.id !== id) s.style.display = 'none';
-    });
-    const el = document.getElementById(id);
-    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
-  } catch (e) {
-    alert('エラー: ' + e.message);
-  }
+  alert('toggle: ' + id);
+  const el = document.getElementById(id);
+  if (!el) { alert('要素が見つかりません: ' + id); return; }
+  const isHidden = el.style.display === 'none' || el.style.display === '';
+  el.style.display = isHidden ? 'block' : 'none';
+  alert('表示を ' + el.style.display + ' に変更');
 }
 
 function createItem(key) {
