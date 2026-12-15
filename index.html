@@ -103,7 +103,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
       <div>攻撃: <span id="p-atk">10</span> <span id="p-atk-bonus" style="color:#0f0"></span></div>
       <div>防御: <span id="p-def">5</span> <span id="p-def-bonus" style="color:#0f0"></span></div>
       <div>速度: <span id="p-spd">5</span></div>
-      <div>資金: <span id="p-money">10000</span> G</div>
+      <div>資金: <span id="p-money">5000</span> G</div>
       <div>素材: <span id="p-mat">0</span></div>
     </div>
     <div style="font-size:0.8em; text-align:center; margin-top:6px;">
@@ -206,22 +206,22 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
 <script>
 // ===== データ =====
 const itemTemplates = {
-  w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 300, atk: 8, evolveTo: 'w_plus' },
+  w_basic: { name: '標準ビームライフル', type: 'weapon', cost: 800, atk: 8, evolveTo: 'w_plus' },
   w_plus:  { name: '強化ビームライフル', type: 'weapon', cost: 0, atk: 15, evolveTo: 'w_master' },
   w_master:{ name: 'マスタービームキャノン', type: 'weapon', cost: 0, atk: 28, evolveTo: null },
-  w_blade: { name: 'ヒートソード', type: 'weapon', cost: 450, atk: 12, evolveTo: 'w_blade2' },
+  w_blade: { name: 'ヒートソード', type: 'weapon', cost: 1200, atk: 12, evolveTo: 'w_blade2' },
   w_blade2:{ name: 'プラズマシールドソード', type: 'weapon', cost: 0, atk: 22, evolveTo: null },
-  a_basic: { name: '標準装甲', type: 'armor', cost: 280, def: 6, evolveTo: 'a_plus' },
+  a_basic: { name: '標準装甲', type: 'armor', cost: 700, def: 6, evolveTo: 'a_plus' },
   a_plus:  { name: '強化装甲', type: 'armor', cost: 0, def: 12, evolveTo: 'a_master' },
   a_master:{ name: 'ナノチタン装甲', type: 'armor', cost: 0, def: 22, evolveTo: null },
-  a_shield:{ name: 'エネルギーシールド', type: 'armor', cost: 500, def: 10, evolveTo: 'a_shield2' },
+  a_shield:{ name: 'エネルギーシールド', type: 'armor', cost: 1500, def: 10, evolveTo: 'a_shield2' },
   a_shield2:{ name: '超高出力シールド', type: 'armor', cost: 0, def: 18, evolveTo: null }
 };
 
 let nextId = 1;
 let player = {
   name: 'エースパイロット', level: 1, hp: 100, maxHp: 100, atk: 10, def: 5, spd: 5,
-  money: 10000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null,
+  money: 5000, exp: 0, inventory: [], equippedWeapon: null, equippedArmor: null,
   nation: null, materials: 0, consecutiveWins: 0, currentMecha: 'basic'
 };
 let enemy = null;
