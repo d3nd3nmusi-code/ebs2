@@ -92,7 +92,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
 
 <div class="top-section">
   <div class="char-panel" style="max-width:100%;">
-    <h2>パイロット</h2>
+    <h2 id="mecha-name-display">標準機体</h2>
     <img class="mecha-img" src="imagine_images/31630528-85d7-4c99-b726-c53eeafd4c7f.jpg" alt="自機" onerror="this.style.display='none'">
     <div class="stats">
       <div>名前: <span id="p-name">エースパイロット</span></div>
@@ -311,6 +311,8 @@ function getTotalDef() {
 // ===== UI =====
 function updateUI() {
   document.getElementById('p-name').textContent = player.name || 'エースパイロット';
+  const currentMecha = mechaList.find(x => x.id === player.currentMecha) || mechaList[0];
+  document.getElementById('mecha-name-display').textContent = currentMecha.name;
   document.getElementById('p-hp').textContent = Math.max(0, player.hp);
   document.getElementById('p-maxhp').textContent = player.maxHp;
   document.getElementById('p-atk').textContent = player.atk;
