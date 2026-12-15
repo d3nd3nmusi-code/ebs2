@@ -1077,6 +1077,8 @@ updateUI();
 log('ENDLESS BATTLE 全機能版起動。ショップ・装備・国家内政・技術ツリー・チャット・戦闘準備システム搭載。');
 
 // ===== Firebase リアルタイムチャット =====
+log('Firebase初期化開始');
+try {
 const firebaseConfig = {
   apiKey: "AIzaSyD50ac6wqoIAbDaEPKuqT3s69RfPNI6iPc",
   authDomain: "ebsnew-c7522.firebaseapp.com",
@@ -1206,6 +1208,9 @@ sendChat = function() {
   renderChat();
 };
 log('Firebase リアルタイムチャット接続完了');
+} catch (e) {
+  log('Firebase初期化エラー: ' + e.message);
+}
 
 // スタートボタンの確実なバインド
 setTimeout(() => {
