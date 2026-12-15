@@ -228,6 +228,7 @@ let enemy = null;
 let inBattle = false;
 let selectedEnemyNation = null;
 let selectedPersonnel = null;
+let selectedFarmEnemy = null;
 let shopStock = [];
 let lastShopUpdate = 0;
 const SHOP_REFRESH_MS = 5 * 60 * 1000;
@@ -238,14 +239,7 @@ const nations = {
   alpha: { name: 'アルファ共和国', bonus: 1.15, cost: 500, budget: 0, tax: 0.08, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#00ffff' },
   beta: { name: 'ベータ帝国', bonus: 1.20, cost: 800, budget: 0, tax: 0.10, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#ff4444' },
   gamma: { name: 'ガンマ同盟', bonus: 1.10, cost: 300, budget: 0, tax: 0.05, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#44ff44' },
-  // 金策用
-  gold1: { name: '金策共和国・初級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#ffd700', farm: 'gold', tier: 1 },
-  gold2: { name: '金策共和国・中級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#ffd700', farm: 'gold', tier: 2 },
-  gold3: { name: '金策共和国・上級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#ffd700', farm: 'gold', tier: 3 },
-  // 経験値用
-  exp1: { name: '経験値共和国・初級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#88ff88', farm: 'exp', tier: 1 },
-  exp2: { name: '経験値共和国・中級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#88ff88', farm: 'exp', tier: 2 },
-  exp3: { name: '経験値共和国・上級', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#88ff88', farm: 'exp', tier: 3 }
+  farm: { name: 'ファーム共和国', bonus: 1.0, cost: 0, budget: 0, tax: 0, policies: { reward: 0, drop: 0, exp: 0 }, military: 0, color: '#ffd700', farm: true }
 };
 
 const mechaList = [
@@ -739,6 +733,39 @@ function renderBattlePrep() {
 function selectEnemyNation(key) {
   selectedEnemyNation = key;
   log('敵国: ' + (nations[key] ? nations[key].name : '独立勢力'));
+  if (key === 'farm') {
+    // ファーム共和国内の敵選択
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    const pel = document.getElementById('personnel-buttons');
+    pel.innerHTML = '<strong>ファーム敵を選択</strong><br>';
+    const farmEnemies = [
+      { id: 'gold1', name: '金策・初級', type: 'gold', tier: 1 },
+      { id: 'gold2', name: '金策・中級', type: 'gold', tier: 2 },
+      { id: 'gold3', name: '金策・上級', type: 'gold', tier: 3 },
+      { id: 'exp1', name: '経験値・初級', type: 'exp', tier: 1 },
+      { id: 'exp2', name: '経験値・中級', type: 'exp', tier: 2 },
+      { id: 'exp3', name: '経験値・上級', type: 'exp', tier: 3 }
+    ];
+    farmEnemies.forEach(fe => {
+      const b = document.createElement('button');
+      b.textContent = fe.name;
+      b.onclick = () => {
+        selectedFarmEnemy = fe;
+        log('ファーム敵: ' + fe.name);
+        // 人員選択へ
+        pel.innerHTML = '';
+        personnelList.forEach(p => {
+          const pb = document.createElement('button');
+          pb.textContent = p.name + ' (x' + p.bonus + ')';
+          pb.onclick = () => selectPersonnel(p.id);
+          pel.appendChild(pb);
+        });
+      };
+      pel.appendChild(b);
+    });
+    return;
+  }
   document.getElementById('step1').style.display = 'none';
   document.getElementById('step2').style.display = 'block';
   const pel = document.getElementById('personnel-buttons');
@@ -850,8 +877,8 @@ function animateHp(barId, textId, from, to, max) {
 function generateEnemy() {
   let lv = Math.max(1, player.level + Math.floor(Math.random() * 2) - 1);
   let farmMult = 1;
-  if (selectedEnemyNation && nations[selectedEnemyNation] && nations[selectedEnemyNation].farm) {
-    const tier = nations[selectedEnemyNation].tier || 1;
+  if (selectedFarmEnemy) {
+    const tier = selectedFarmEnemy.tier || 1;
     farmMult = 0.7 + tier * 0.4;
     lv = Math.max(1, player.level + tier - 1);
   }
@@ -942,16 +969,15 @@ function endBattle() {
       log('素材 +' + mat);
     }
     log('勝利！ +' + Math.max(0, reward) + 'G  EXP+' + expG + (tax ? ' 税収' + tax : ''));
-    // 金策・経験値共和国ボーナス
-    if (selectedEnemyNation && nations[selectedEnemyNation] && nations[selectedEnemyNation].farm) {
-      const farm = nations[selectedEnemyNation].farm;
-      const tier = nations[selectedEnemyNation].tier || 1;
+    // ファーム共和国ボーナス
+    if (selectedFarmEnemy) {
+      const tier = selectedFarmEnemy.tier || 1;
       if (Math.random() < 0.4 + tier * 0.1) {
-        if (farm === 'gold') {
+        if (selectedFarmEnemy.type === 'gold') {
           const bonus = Math.floor(reward * (0.5 + tier * 0.3));
           player.money += bonus;
           log('金策ボーナス +' + bonus + 'G');
-        } else if (farm === 'exp') {
+        } else if (selectedFarmEnemy.type === 'exp') {
           const bonus = Math.floor(expG * (0.6 + tier * 0.4));
           player.exp += bonus;
           log('経験値ボーナス +' + bonus);
@@ -972,6 +998,7 @@ function endBattle() {
     setTimeout(() => {
       selectedEnemyNation = null;
       selectedPersonnel = null;
+      selectedFarmEnemy = null;
       enemy = null;
       inBattle = false;
       // step3を初期状態にリセット
