@@ -98,7 +98,7 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
       <div>名前: <span id="p-name">エースパイロット</span></div>
       <div>所属: <span id="p-nation">無所属</span></div>
       <div>部隊: <span id="p-unit">なし</span></div>
-      <div>レベル: <span id="p-level">1</span></div>
+      <div>レベル: <span id="p-level">1</span> (<span id="p-exp">0</span>/<span id="p-exp-next">100</span>)</div>
       <div>HP: <span id="p-hp">100</span>/<span id="p-maxhp">100</span></div>
       <div>攻撃: <span id="p-atk">10</span> <span id="p-atk-bonus" style="color:#0f0"></span></div>
       <div>防御: <span id="p-def">5</span> <span id="p-def-bonus" style="color:#0f0"></span></div>
@@ -106,7 +106,6 @@ input[type="text"] { background: #1e293b; border: 1px solid #334155; color: #e0e
       <div>資金: <span id="p-money">10000</span> G</div>
       <div>素材: <span id="p-mat">0</span></div>
     </div>
-    <div class="progress"><div class="bar" id="hp-bar" style="width:100%"></div></div>
     <div style="font-size:0.8em; text-align:center; margin-top:6px;">
       装備武器: <span id="eq-weapon">なし</span><br>
       装備防具: <span id="eq-armor">なし</span>
@@ -313,6 +312,9 @@ function updateUI() {
   document.getElementById('p-name').textContent = player.name || 'エースパイロット';
   const currentMecha = mechaList.find(x => x.id === player.currentMecha) || mechaList[0];
   document.getElementById('mecha-name-display').textContent = currentMecha.name;
+  document.getElementById('p-level').textContent = player.level;
+  document.getElementById('p-exp').textContent = player.exp;
+  document.getElementById('p-exp-next').textContent = player.level * 100;
   document.getElementById('p-hp').textContent = Math.max(0, player.hp);
   document.getElementById('p-maxhp').textContent = player.maxHp;
   document.getElementById('p-atk').textContent = player.atk;
@@ -320,7 +322,6 @@ function updateUI() {
   document.getElementById('p-spd').textContent = player.spd;
   document.getElementById('p-money').textContent = player.money;
   document.getElementById('p-mat').textContent = player.materials;
-  document.getElementById('hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
   const n = player.nation ? nations[player.nation] : null;
   document.getElementById('p-nation').textContent = n ? n.name : '無所属';
   document.getElementById('p-nation').style.color = n && n.color ? n.color : '#e0e0ff';
