@@ -520,7 +520,7 @@ function confirmCreateNation() {
   if (!name) { log('名称を入力'); return; }
   player.money -= 10000;
   const key = 'n' + Date.now();
-  nations[key] = { name, color, bonus: 1.05, cost: 10000, budget: 0, tax: 0.05, policies: { reward: 0, drop: 0, exp: 0 }, military: 0 };
+  nations[key] = { name, color, bonus: 1.05, cost: 10000, budget: 10000, tax: 0.05, policies: { reward: 0, drop: 0, exp: 0 }, military: 0 };
   nationCount++;
   player.nation = key;
   log('新国家「' + name + '」建国・所属（' + nationCount + '/25）');
