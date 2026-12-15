@@ -287,13 +287,15 @@ function log(msg) {
 }
 console.log('log関数定義完了');
 function toggleSection(id) {
-  document.querySelectorAll('#shop-section, #inv-section, #nation-section, #chat-section, #bbs-section, #battle-prep').forEach(s => {
-    if (s.id !== id) s.style.display = 'none';
-  });
-  const el = document.getElementById(id);
-  el.style.display = el.style.display === 'none' ? 'block' : 'none';
-  if (id === 'nation-section') renderNations();
-  if (id === 'battle-prep') renderBattlePrep();
+  try {
+    document.querySelectorAll('#shop-section, #inv-section, #nation-section, #chat-section, #bbs-section, #battle-prep').forEach(s => {
+      if (s.id !== id) s.style.display = 'none';
+    });
+    const el = document.getElementById(id);
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  } catch (e) {
+    alert('エラー: ' + e.message);
+  }
 }
 
 function createItem(key) {
